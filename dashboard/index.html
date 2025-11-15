@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Threat Feed Dashboard</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --card:#141824; --card-hover:#1a1f2e; --muted:#8b92a7; --accent:#60a5fa; --accent-dark:#3b82f6;
+    --success:#10b981; --danger:#ef4444; --warning:#f59e0b; --purple:#a78bfa;
+    --panel-padding:20px; --radius:16px; --glass: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.06); --text-primary:#e8f0ff; --text-secondary:#b4c0d9;
+  }
+  html,body{height:100%;margin:0;font-family:'Inter',ui-sans-serif,system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text-primary);background:linear-gradient(135deg,#0a0e1a 0%, #141824 50%, #0f1420 100%);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  *{box-sizing:border-box}
+  
+  .wrap{max-width:1400px;margin:0 auto;padding:24px}
+  
+  /* Header */
+  header{background:linear-gradient(135deg, rgba(96,165,250,0.1) 0%, rgba(59,130,246,0.05) 100%);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;backdrop-filter:blur(10px)}
+  .header-content{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  h1{margin:0;font-size:28px;font-weight:700;background:linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .sub{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.5}
+  .header-stats{display:flex;gap:24px;align-items:center}
+  .stat-pill{background:var(--glass);border:1px solid var(--border);padding:8px 16px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .stat-pill strong{color:var(--accent);font-weight:700}
+  
+  /* Controls */
+  .controls{display:grid;grid-template-columns:1fr auto auto;gap:12px;margin-bottom:24px}
+  .drop{
+    min-height:100px;border:2px dashed var(--border);background:var(--glass);
+    border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;color:var(--muted);cursor:pointer;transition:all 0.3s ease;position:relative;overflow:hidden
+  }
+  .drop::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg, rgba(96,165,250,0.05), rgba(167,139,250,0.05));opacity:0;transition:opacity 0.3s}
+  .drop:hover{border-color:var(--accent);background:rgba(96,165,250,0.05)}
+  .drop:hover::before{opacity:1}
+  .drop-icon{font-size:32px;opacity:0.5}
+  input[type=file]{display:none}
+  
+  .btn{background:linear-gradient(135deg,var(--accent),var(--accent-dark));border:none;color:white;padding:12px 24px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;transition:all 0.3s;box-shadow:0 4px 12px rgba(96,165,250,0.3);position:relative;overflow:hidden}
+  .btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);transition:left 0.5s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(96,165,250,0.4)}
+  .btn:hover::before{left:100%}
+  .btn:active{transform:translateY(0)}
+  .btn-danger{background:linear-gradient(135deg,var(--danger),#dc2626);box-shadow:0 4px 12px rgba(239,68,68,0.3)}
+  .btn-danger:hover{box-shadow:0 6px 20px rgba(239,68,68,0.4)}
+  
+  /* Search & Filter Section */
+  .search-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:24px}
+  .search-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+  .input-group{display:flex;flex-direction:column;gap:6px}
+  .input-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+  .input{background:rgba(0,0,0,0.3);border:1px solid var(--border);color:var(--text-primary);padding:10px 14px;border-radius:10px;font-size:14px;transition:all 0.3s;width:100%}
+  .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(96,165,250,0.1)}
+  .input::placeholder{color:var(--muted)}
+  select.input{cursor:pointer}
+  
+  /* Grid Layout */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:linear-gradient(135deg, var(--card) 0%, rgba(20,24,36,0.8) 100%);border:1px solid var(--border);padding:var(--panel-padding);border-radius:var(--radius);min-height:120px;box-shadow:0 4px 20px rgba(0,0,0,0.4);transition:all 0.3s;position:relative;overflow:hidden}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg, var(--accent), var(--purple));opacity:0;transition:opacity 0.3s}
+  .card:hover{transform:translateY(-2px);border-color:rgba(96,165,250,0.3);box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  .card:hover::before{opacity:1}
+  
+  .card-1{grid-column:span 1}
+  .card-2{grid-column:span 2}
+  .card-3{grid-column:span 3}
+  .card-4{grid-column:span 4}
+  .card-6{grid-column:span 6}
+  .card-8{grid-column:span 8}
+  .card-12{grid-column:span 12}
+  
+  .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .stat{font-size:32px;font-weight:700;background:linear-gradient(135deg, var(--accent), var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .label{color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+  .sublabel{color:var(--text-secondary);font-size:12px;margin-top:8px}
+  
+  /* Hash Section */
+  .hash-section{background:linear-gradient(135deg, rgba(167,139,250,0.1), rgba(96,165,250,0.05));border:1px solid rgba(167,139,250,0.2);padding:20px;border-radius:var(--radius);margin-top:12px}
+  .hash-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));gap:12px;margin-top:12px}
+  .hash-item{background:rgba(0,0,0,0.3);border:1px solid var(--border);padding:12px;border-radius:10px;font-family:'Courier New',monospace;font-size:12px;word-break:break-all;transition:all 0.3s;cursor:pointer}
+  .hash-item:hover{background:rgba(96,165,250,0.1);border-color:var(--accent)}
+  .hash-type{color:var(--purple);font-weight:600;margin-bottom:4px;font-size:10px;text-transform:uppercase}
+  
+  /* Charts */
+  .chart{margin-top:12px;min-height:140px}
+  .chart-tall{margin-top:12px;min-height:200px}
+  
+  /* Lists */
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px;margin:6px 0;background:rgba(0,0,0,0.2);border-radius:8px;transition:all 0.2s}
+  .list-item:hover{background:rgba(96,165,250,0.1);transform:translateX(4px)}
+  .badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:rgba(96,165,250,0.15);border:1px solid rgba(96,165,250,0.3);font-size:12px;font-weight:500;color:var(--accent)}
+  .count{font-weight:700;color:var(--text-primary);font-size:14px}
+  
+  /* Table */
+  .table-wrap{background:var(--card);border:1px solid var(--border);padding:20px;border-radius:var(--radius);overflow:auto}
+  .table-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:12px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;background:rgba(0,0,0,0.2)}
+  tr{transition:all 0.2s}
+  tbody tr:hover{background:rgba(96,165,250,0.05);cursor:pointer}
+  tbody tr:active{background:rgba(96,165,250,0.1)}
+  
+  .table-footer{margin-top:16px;display:flex;gap:12px;align-items:center;padding-top:12px;border-top:1px solid var(--border)}
+  
+  /* Footer */
+  footer{margin-top:32px;padding:20px;background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:var(--radius);color:var(--muted);font-size:13px;line-height:1.6}
+  footer code{background:rgba(96,165,250,0.1);padding:2px 6px;border-radius:4px;color:var(--accent);font-size:12px}
+  
+  .small{font-size:12px;color:var(--muted)}
+  
+  /* Responsive */
+  @media (max-width:1200px){
+    .search-grid{grid-template-columns:1fr 1fr}
+    .card-8{grid-column:span 12}
+  }
+  @media (max-width:900px){
+    .grid{grid-template-columns:repeat(6,1fr)}
+    .card-4{grid-column:span 6}
+    .card-3{grid-column:span 6}
+    .search-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:12px}
+    .header-content{flex-direction:column;align-items:flex-start}
+    .controls{grid-template-columns:1fr}
+    .hash-grid{grid-template-columns:1fr}
+  }
+  
+  /* Animations */
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .card{animation:fadeIn 0.3s ease-out}
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:rgba(0,0,0,0.2)}
+  ::-webkit-scrollbar-thumb{background:rgba(96,165,250,0.3);border-radius:5px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(96,165,250,0.5)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="header-content">
+        <div style="flex:1">
+          <h1>🛡️ Threat Feed Dashboard</h1>
+          <div class="sub">Drag & drop your normalized <code>.stix.jsonl</code> or raw <code>.jsonl</code> files here — the dashboard parses and visualizes them in real-time.</div>
+        </div>
+        <div class="header-stats">
+          <div class="stat-pill">
+            <span>📊 Records:</span>
+            <strong id="totalCount">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>🎯 Unique:</span>
+            <strong id="uniqueCount">0</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <label class="drop" id="dropzone">
+        <div class="drop-icon">📁</div>
+        <div style="font-weight:700;font-size:15px">Drop files here or click to select</div>
+        <div class="small">Supports multiple .jsonl files — normalized STIX output recommended</div>
+        <input id="fileInput" type="file" multiple accept=".json,.jsonl,text/plain"/>
+      </label>
+      <button class="btn" id="exportBtn" title="Export merged JSONL">📥 Export</button>
+      <button class="btn btn-danger" id="clearBtn">🗑️ Clear</button>
+    </div>
+
+    <!-- Search & Filter Section -->
+    <div class="search-section">
+      <div class="search-grid">
+        <div class="input-group">
+          <label class="input-label">🔍 Search by Name/ID/Type</label>
+          <input id="searchText" class="input" placeholder="Search indicators, IPs, domains, hashes..."/>
+        </div>
+        <div class="input-group">
+          <label class="input-label">📂 Category Filter</label>
+          <select id="categoryFilter" class="input">
+            <option value="">All Categories</option>
+            <option value="hash">🔐 Hashes (MD5, SHA)</option>
+            <option value="domain">🌐 Domain Names</option>
+            <option value="ipv4">🖥️ IPv4 Addresses</option>
+            <option value="ipv6">🖥️ IPv6 Addresses</option>
+            <option value="email">📧 Email Addresses</option>
+            <option value="url">🔗 URLs</option>
+            <option value="file">📄 File Names</option>
+            <option value="other">📋 Other</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">📄 Rows per page</label>
+          <select id="pageSize" class="input">
+            <option value="10">10 rows</option>
+            <option value="25">25 rows</option>
+            <option value="50">50 rows</option>
+            <option value="100">100 rows</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" id="dashGrid">
+      <div class="card card-3">
+        <div class="label">Total Records</div>
+        <div class="stat" id="statTotal">0</div>
+        <div class="sublabel">Unique indicators: <strong id="uniqueIndicators">0</strong></div>
+      </div>
+
+      <div class="card card-3">
+        <div class="label">By Source</div>
+        <div id="sourceList" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card card-3">
+        <div class="label">By Indicator Type</div>
+        <div id="typeList" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card card-3">
+        <div class="label">Top Indicators</div>
+        <div id="topIndicators" style="margin-top:12px;max-height:300px;overflow-y:auto"></div>
+      </div>
+
+      <!-- Hash Section -->
+      <div class="card card-12">
+        <div class="label">🔐 Hash Indicators</div>
+        <div class="hash-section">
+          <div class="small" style="margin-bottom:8px">MD5, SHA-1, SHA-256 hashes detected in your threat feed</div>
+          <div id="hashCount" class="small" style="color:var(--accent)">0 hashes found</div>
+          <div class="hash-grid" id="hashList"></div>
+        </div>
+      </div>
+
+      <div class="card card-6">
+        <div class="label">Source Distribution</div>
+        <div class="chart" id="sourceChart"></div>
+      </div>
+
+      <div class="card card-6">
+        <div class="label">Type Distribution</div>
+        <div class="chart" id="typeChart"></div>
+      </div>
+
+      <div class="card card-12">
+        <div class="label">Source Distribution (Bar Chart)</div>
+        <div class="chart-tall" id="sourceBarChart"></div>
+      </div>
+
+      <div class="card card-6">
+        <div class="label">Source Distribution (Pie Chart)</div>
+        <div class="chart-tall" id="sourcePieChart"></div>
+      </div>
+
+      <div class="card card-6">
+        <div class="label">Indicator Type Distribution (Pie Chart)</div>
+        <div class="chart-tall" id="typePieChart"></div>
+      </div>
+
+      <div class="card card-12">
+        <div class="card-header">
+          <div>
+            <div class="label">Timeline by first_seen date</div>
+            <div class="small" id="timelineRange" style="margin-top:4px"></div>
+          </div>
+        </div>
+        <div class="chart" id="timelineChart"></div>
+      </div>
+
+      <div class="card-12">
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="label">Records Table</div>
+            <div class="small">Page: <strong id="pageIndex">1</strong>/<strong id="pageTotal">1</strong></div>
+          </div>
+          <table id="recordsTable">
+            <thead><tr><th>Indicator</th><th>Type</th><th>First Seen</th><th>Last Seen</th><th>Source</th><th>Confidence</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+          <div class="table-footer">
+            <button class="btn" id="prevBtn">← Previous</button>
+            <button class="btn" id="nextBtn">Next →</button>
+            <div class="small" style="margin-left:auto">💡 Click a row to copy full JSON to clipboard</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <strong>🔒 Privacy First:</strong> Built for local use — no data leaves your browser. Works with normalized records that include keys: <code>indicator</code>, <code>indicator_type</code>, <code>first_seen</code>, <code>last_seen</code>, <code>source</code>.
+    </footer>
+  </div>
+
+<script>
+(() => {
+  // state
+  let records = [];
+  let mergedRaw = [];
+  const totalCountEl = document.getElementById('totalCount');
+  const uniqueCountEl = document.getElementById('uniqueCount');
+  const statTotal = document.getElementById('statTotal');
+  const uniqueIndicators = document.getElementById('uniqueIndicators');
+  const sourceList = document.getElementById('sourceList');
+  const typeList = document.getElementById('typeList');
+  const topIndicators = document.getElementById('topIndicators');
+  const timelineRange = document.getElementById('timelineRange');
+  const hashList = document.getElementById('hashList');
+  const hashCount = document.getElementById('hashCount');
+
+  const sourceChart = document.getElementById('sourceChart');
+  const typeChart = document.getElementById('typeChart');
+  const timelineChart = document.getElementById('timelineChart');
+  const sourceBarChart = document.getElementById('sourceBarChart');
+  const sourcePieChart = document.getElementById('sourcePieChart');
+  const typePieChart = document.getElementById('typePieChart');
+
+  const tableBody = document.getElementById('tableBody');
+  const pageSizeSelect = document.getElementById('pageSize');
+  const searchText = document.getElementById('searchText');
+  const categoryFilter = document.getElementById('categoryFilter');
+  const pageIndexEl = document.getElementById('pageIndex');
+  const pageTotalEl = document.getElementById('pageTotal');
+
+  let pageIndex = 1;
+  let pageSize = parseInt(pageSizeSelect.value,10);
+
+  const colors = ['#60a5fa', '#34d399', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#38bdf8', '#4ade80'];
+
+  function toDateKey(dt){
+    try{
+      const d = new Date(dt);
+      if (isNaN(d.getTime())) return null;
+      return d.toISOString().slice(0,10);
+    }catch(e){ return null; }
+  }
+
+  function parseJSONL(text){
+    const lines = text.split(/\r?\n/);
+    const out = [];
+    for (const line of lines){
+      if (!line || !line.trim()) continue;
+      try {
+        const obj = JSON.parse(line);
+        if (obj && typeof obj === 'object') {
+          out.push(obj);
+        }
+      } catch(e){}
+    }
+    return out;
+  }
+
+  function ensureNormalized(obj){
+    const now = (new Date()).toISOString();
+    const normalized = Object.assign({}, obj);
+    if (!normalized.indicator) {
+      normalized.indicator = normalized.ip || normalized.indicator_value || normalized.id || normalized.indicator_id || "";
+    }
+    if (!normalized.indicator_type) {
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(normalized.indicator)) normalized.indicator_type = "ipv4-addr";
+      else if (normalized.indicator.includes('/')) normalized.indicator_type = "ipv4-net";
+      else if (normalized.indicator.includes('@')) normalized.indicator_type = "email-addr";
+      else normalized.indicator_type = normalized.type || normalized.indicator_type || "unknown";
+    }
+    normalized.first_seen = normalized.first_seen || normalized.created || normalized.first || now;
+    normalized.last_seen = normalized.last_seen || normalized.modified || normalized.last || normalized.first_seen || now;
+    normalized.source = normalized.source || (normalized.raw && normalized.raw.source) || "unknown";
+    normalized.confidence = normalized.confidence || normalized.abuseConfidenceScore || normalized.confidence || "medium";
+    normalized.references = normalized.references || normalized.refs || [];
+    return normalized;
+  }
+
+  function isHash(indicator, type){
+    const hashTypes = ['file-md5', 'file-sha1', 'file-sha256', 'file-sha512', 'md5', 'sha1', 'sha256', 'sha512'];
+    if (hashTypes.some(h => type.toLowerCase().includes(h))) return true;
+    if (/^[a-fA-F0-9]{32}$/.test(indicator)) return 'MD5';
+    if (/^[a-fA-F0-9]{40}$/.test(indicator)) return 'SHA-1';
+    if (/^[a-fA-F0-9]{64}$/.test(indicator)) return 'SHA-256';
+    if (/^[a-fA-F0-9]{128}$/.test(indicator)) return 'SHA-512';
+    return false;
+  }
+
+  function computeStats(all){
+    const countsBySource = {};
+    const countsByType = {};
+    const indicatorFreq = {};
+    const timeline = {};
+    const uniqueSet = new Set();
+    const hashes = [];
+
+    for (const r of all){
+      const rec = ensureNormalized(r);
+      mergedRaw.push(rec);
+
+      const s = (rec.source||'unknown').toLowerCase();
+      countsBySource[s] = (countsBySource[s]||0)+1;
+
+      const t = (rec.indicator_type||'unknown').toLowerCase();
+      countsByType[t] = (countsByType[t]||0)+1;
+
+      const ind = rec.indicator || '';
+      if (ind) {
+        indicatorFreq[ind] = (indicatorFreq[ind]||0)+1;
+        uniqueSet.add(ind);
+        
+        const hashType = isHash(ind, t);
+        if (hashType) {
+          hashes.push({indicator: ind, type: hashType, source: rec.source});
+        }
+      }
+
+      const dkey = toDateKey(rec.first_seen) || toDateKey(rec.last_seen) || toDateKey(new Date());
+      if (dkey) timeline[dkey] = (timeline[dkey]||0)+1;
+    }
+
+    return {countsBySource, countsByType, indicatorFreq, timeline, uniqueCount: uniqueSet.size, hashes};
+  }
+
+  function renderList(container, obj, max=10){
+    container.innerHTML = "";
+    const entries = Object.entries(obj).sort((a,b)=>b[1]-a[1]);
+    for (const [k,v] of entries.slice(0,max)){
+      const row = document.createElement('div');
+      row.className = 'list-item';
+      row.innerHTML = `<div class="badge">${k}</div><div class="count">${v}</div>`;
+      container.appendChild(row);
+    }
+  }
+
+  function renderHashes(hashes){
+    hashList.innerHTML = "";
+    hashCount.textContent = `${hashes.length} hashes found`;
+    
+    if (hashes.length === 0) {
+      hashList.innerHTML = '<div class="small" style="text-align:center;padding:20px;color:var(--muted)">No hash indicators detected</div>';
+      return;
+    }
+
+    const uniqueHashes = [...new Map(hashes.map(h => [h.indicator, h])).values()];
+    for (const hash of uniqueHashes.slice(0, 50)) {
+      const item = document.createElement('div');
+      item.className = 'hash-item';
+      item.innerHTML = `<div class="hash-type">${hash.type}</div><div>${hash.indicator}</div>`;
+      item.title = 'Click to copy';
+      item.addEventListener('click', () => {
+        navigator.clipboard.writeText(hash.indicator);
+        item.style.background = 'rgba(16,185,129,0.2)';
+        setTimeout(() => item.style.background = '', 300);
+      });
+      hashList.appendChild(item);
+    }
+  }
+
+  function drawBarChart(container, obj){
+    container.innerHTML = "";
+    const entries = Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const w = container.clientWidth || 360;
+    const h = Math.max(80, entries.length*20);
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height',h);
+    const max = entries.length ? Math.max(...entries.map(e=>e[1])) : 1;
+    let y=6;
+    for (const [k,v] of entries){
+      const barW = Math.round((v/max) * (w-160));
+      const rect = document.createElementNS(svgNS,'rect');
+      rect.setAttribute('x',140);
+      rect.setAttribute('y',y);
+      rect.setAttribute('width',barW);
+      rect.setAttribute('height',14);
+      rect.setAttribute('rx',6);
+      rect.setAttribute('fill','rgba(96,165,250,0.9)');
+      svg.appendChild(rect);
+
+      const label = document.createElementNS(svgNS,'text');
+      label.setAttribute('x',8);
+      label.setAttribute('y',y+11);
+      label.setAttribute('fill','#cfe6ff');
+      label.setAttribute('font-size','12');
+      label.textContent = k;
+      svg.appendChild(label);
+
+      const val = document.createElementNS(svgNS,'text');
+      val.setAttribute('x',140+barW+8);
+      val.setAttribute('y',y+11);
+      val.setAttribute('fill','#cfe6ff');
+      val.setAttribute('font-size','12');
+      val.textContent = v;
+      svg.appendChild(val);
+
+      y += 22;
+    }
+    container.appendChild(svg);
+  }
+
+  function drawVerticalBarChart(container, obj){
+    container.innerHTML = "";
+    const entries = Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    if (!entries.length){
+      container.innerHTML = '<div class="small">No data</div>';
+      return;
+    }
+    const w = container.clientWidth || 800;
+    const h = container.clientHeight || 200;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height',h);
+    
+    const max = Math.max(...entries.map(e=>e[1]));
+    const padLeft = 40;
+    const padRight = 20;
+    const padTop = 20;
+    const padBottom = 60;
+    const chartW = w - padLeft - padRight;
+    const chartH = h - padTop - padBottom;
+    const barW = chartW / entries.length * 0.7;
+    const gap = chartW / entries.length * 0.3;
+
+    entries.forEach((entry, i) => {
+      const [label, value] = entry;
+      const barH = (value / max) * chartH;
+      const x = padLeft + i * (barW + gap);
+      const y = padTop + chartH - barH;
+      
+      const rect = document.createElementNS(svgNS,'rect');
+      rect.setAttribute('x', x);
+      rect.setAttribute('y', y);
+      rect.setAttribute('width', barW);
+      rect.setAttribute('height', barH);
+      rect.setAttribute('fill', colors[i % colors.length]);
+      rect.setAttribute('rx', 4);
+      svg.appendChild(rect);
+
+      const valText = document.createElementNS(svgNS,'text');
+      valText.setAttribute('x', x + barW/2);
+      valText.setAttribute('y', y - 5);
+      valText.setAttribute('text-anchor', 'middle');
+      valText.setAttribute('fill', '#cfe6ff');
+      valText.setAttribute('font-size', '11');
+      valText.textContent = value;
+      svg.appendChild(valText);
+
+      const labelText = document.createElementNS(svgNS,'text');
+      labelText.setAttribute('x', x + barW/2);
+      labelText.setAttribute('y', h - padBottom + 20);
+      labelText.setAttribute('text-anchor', 'middle');
+      labelText.setAttribute('fill', '#9fbff0');
+      labelText.setAttribute('font-size', '10');
+      labelText.setAttribute('transform', `rotate(-45, ${x + barW/2}, ${h - padBottom + 20})`);
+      labelText.textContent = label.length > 15 ? label.substring(0,12)+'...' : label;
+      svg.appendChild(labelText);
+    });
+
+    container.appendChild(svg);
+  }
+
+  function drawPieChart(container, obj){
+    container.innerHTML = "";
+    const entries = Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    if (!entries.length){
+      container.innerHTML = '<div class="small">No data</div>';
+      return;
+    }
+    const w = container.clientWidth || 400;
+    const h = container.clientHeight || 200;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height',h);
+    
+    const cx = w * 0.35;
+    const cy = h / 2;
+    const radius = Math.min(cx, cy) * 0.7;
+    
+    const total = entries.reduce((sum, e) => sum + e[1], 0);
+    let currentAngle = -90;
+    
+    entries.forEach((entry, i) => {
+      const [label, value] = entry;
+      const sliceAngle = (value / total) * 360;
+      const startAngle = currentAngle;
+      const endAngle = currentAngle + sliceAngle;
+      
+      const startRad = (startAngle * Math.PI) / 180;
+      const endRad = (endAngle * Math.PI) / 180;
+      
+      const x1 = cx + radius * Math.cos(startRad);
+      const y1 = cy + radius * Math.sin(startRad);
+      const x2 = cx + radius * Math.cos(endRad);
+      const y2 = cy + radius * Math.sin(endRad);
+      
+      const largeArc = sliceAngle > 180 ? 1 : 0;
+      
+      const path = document.createElementNS(svgNS,'path');
+      path.setAttribute('d', `M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`);
+      path.setAttribute('fill', colors[i % colors.length]);
+      path.setAttribute('stroke', '#071023');
+      path.setAttribute('stroke-width', '2');
+      svg.appendChild(path);
+      
+      currentAngle = endAngle;
+    });
+    
+    const legendX = w * 0.65;
+    let legendY = 30;
+    entries.forEach((entry, i) => {
+      const [label, value] = entry;
+      const percent = ((value / total) * 100).toFixed(1);
+      
+      const rect = document.createElementNS(svgNS,'rect');
+      rect.setAttribute('x', legendX);
+      rect.setAttribute('y', legendY - 10);
+      rect.setAttribute('width', 12);
+      rect.setAttribute('height', 12);
+      rect.setAttribute('fill', colors[i % colors.length]);
+      rect.setAttribute('rx', 2);
+      svg.appendChild(rect);
+      
+      const text = document.createElementNS(svgNS,'text');
+      text.setAttribute('x', legendX + 18);
+      text.setAttribute('y', legendY);
+      text.setAttribute('fill', '#cfe6ff');
+      text.setAttribute('font-size', '11');
+      text.textContent = `${label.substring(0,12)} (${percent}%)`;
+      svg.appendChild(text);
+      
+      legendY += 20;
+    });
+    
+    container.appendChild(svg);
+  }
+
+  function drawTimeline(container, timelineObj){
+    container.innerHTML = "";
+    const entries = Object.entries(timelineObj).sort((a,b)=>a[0].localeCompare(b[0]));
+    if (!entries.length){
+      container.innerHTML = '<div class="small">No timeline data</div>';
+      return;
+    }
+    const labels = entries.map(e=>e[0]);
+    const values = entries.map(e=>e[1]);
+    const max = Math.max(...values);
+    const svgNS = "http://www.w3.org/2000/svg";
+    const w = container.clientWidth || 800;
+    const h = container.clientHeight || 120;
+    const pad = 28;
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('width','100%'); svg.setAttribute('height',h);
+
+    const stepX = (w-2*pad) / Math.max(1, labels.length-1);
+    let points = [];
+    for (let i=0;i<labels.length;i++){
+      const x = pad + i*stepX;
+      const y = pad + ( (h-2*pad) * (1 - (values[i]/max)) );
+      points.push(`${x},${y}`);
+      const t = document.createElementNS(svgNS,'text');
+      t.setAttribute('x',x);
+      t.setAttribute('y',h-6);
+      t.setAttribute('font-size','10');
+      t.setAttribute('fill','#9fbff0');
+      t.setAttribute('text-anchor','middle');
+      t.textContent = labels[i];
+      svg.appendChild(t);
+    }
+    const poly = document.createElementNS(svgNS,'polyline');
+    poly.setAttribute('points', points.join(' '));
+    poly.setAttribute('fill','none');
+    poly.setAttribute('stroke','rgba(96,165,250,0.9)');
+    poly.setAttribute('stroke-width','2');
+    svg.appendChild(poly);
+    const area = document.createElementNS(svgNS,'polygon');
+    area.setAttribute('points', `${points.join(' ')} ${pad+h*0.01},${h-pad} ${pad},${h-pad}`);
+    area.setAttribute('fill','rgba(96,165,250,0.06)');
+    svg.appendChild(area);
+    for (let i=0;i<labels.length;i++){
+      const x = pad + i*stepX;
+      const y = pad + ( (h-2*pad) * (1 - (values[i]/max)) );
+      const c = document.createElementNS(svgNS,'circle');
+      c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r','3');
+      c.setAttribute('fill','#60a5fa'); svg.appendChild(c);
+    }
+    container.appendChild(svg);
+    timelineRange.textContent = `${labels[0]} → ${labels[labels.length-1]} (${labels.length} day(s))`;
+  }
+
+  function updateUI(agg){
+    totalCountEl.textContent = records.length;
+    uniqueCountEl.textContent = agg.uniqueCount;
+    statTotal.textContent = records.length;
+    uniqueIndicators.textContent = agg.uniqueCount;
+    
+    renderList(sourceList, agg.countsBySource, 10);
+    renderList(typeList, agg.countsByType, 10);
+    drawBarChart(sourceChart, agg.countsBySource);
+    drawBarChart(typeChart, agg.countsByType);
+    
+    drawVerticalBarChart(sourceBarChart, agg.countsBySource);
+    drawPieChart(sourcePieChart, agg.countsBySource);
+    drawPieChart(typePieChart, agg.countsByType);
+
+    renderHashes(agg.hashes);
+
+    const items = Object.entries(agg.indicatorFreq).sort((a,b)=>b[1]-a[1]).slice(0,25);
+    topIndicators.innerHTML = "";
+    for (const [ind,count] of items){
+      const node = document.createElement('div');
+      node.className = 'list-item';
+      node.innerHTML = `<div style="font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis">${ind}</div><div class="count">${count}</div>`;
+      topIndicators.appendChild(node);
+    }
+    drawTimeline(timelineChart, agg.timeline);
+    renderTable();
+  }
+
+  function getCategoryMatch(type){
+    type = type.toLowerCase();
+    if (type.includes('md5') || type.includes('sha')) return 'hash';
+    if (type.includes('domain')) return 'domain';
+    if (type.includes('ipv4')) return 'ipv4';
+    if (type.includes('ipv6')) return 'ipv6';
+    if (type.includes('email')) return 'email';
+    if (type.includes('url')) return 'url';
+    if (type.includes('file')) return 'file';
+    return 'other';
+  }
+
+  function renderTable(){
+    const search = searchText.value.trim().toLowerCase();
+    const category = categoryFilter.value;
+    
+    const filtered = records.filter(r=>{
+      const searchMatch = !search || 
+        (r.indicator||'').toLowerCase().includes(search) ||
+        (r.indicator_type||'').toLowerCase().includes(search) ||
+        (r.source||'').toLowerCase().includes(search) ||
+        (r.id||'').toLowerCase().includes(search);
+      
+      const categoryMatch = !category || getCategoryMatch(r.indicator_type||'') === category;
+      
+      return searchMatch && categoryMatch;
+    });
+    
+    pageSize = parseInt(pageSizeSelect.value,10);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    pageIndex = Math.min(pageIndex, totalPages);
+    const start = (pageIndex-1)*pageSize;
+    const pageSlice = filtered.slice(start, start + pageSize);
+
+    tableBody.innerHTML = "";
+    for (const rec of pageSlice){
+      const tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', ()=> {
+        navigator.clipboard.writeText(JSON.stringify(rec, null, 2)).then(()=> {
+          tr.style.background = 'rgba(16,185,129,0.2)';
+          setTimeout(() => tr.style.background = '', 500);
+        });
+      });
+      tr.innerHTML = `<td style="font-family:monospace">${rec.indicator||''}</td>
+                      <td>${rec.indicator_type||''}</td>
+                      <td>${(rec.first_seen||'')}</td>
+                      <td>${(rec.last_seen||'')}</td>
+                      <td>${(rec.source||'')}</td>
+                      <td>${(rec.confidence||'')}</td>`;
+      tableBody.appendChild(tr);
+    }
+    pageIndexEl.textContent = pageIndex;
+    pageTotalEl.textContent = totalPages;
+  }
+
+  function handleFiles(files){
+    mergedRaw = [];
+    records = [];
+    if (!files || files.length === 0) return;
+    const promises = Array.from(files).map(file => {
+      return new Promise((resolve) => {
+        const fr = new FileReader();
+        fr.onload = (ev) => {
+          const text = ev.target.result;
+          const parsed = parseJSONL(text);
+          resolve(parsed);
+        };
+        fr.onerror = () => resolve([]);
+        fr.readAsText(file);
+      });
+    });
+
+    Promise.all(promises).then(results => {
+      const all = results.flat();
+      records = all.map(ensureNormalized);
+      mergedRaw = [];
+      const agg = computeStats(records);
+      mergedRaw = records.map(r=>r);
+      updateUI(agg);
+    });
+  }
+
+  const dropzone = document.getElementById('dropzone');
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'rgba(96,165,250,0.9)'; });
+  dropzone.addEventListener('dragleave', e => { dropzone.style.borderColor = ''; });
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault(); dropzone.style.borderColor = '';
+    const dt = e.dataTransfer;
+    handleFiles(dt.files);
+  });
+
+  document.getElementById('fileInput').addEventListener('change', (ev)=>{
+    handleFiles(ev.target.files);
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    if (!mergedRaw || mergedRaw.length === 0){ alert('No records to export'); return; }
+    const lines = mergedRaw.map(r => JSON.stringify(r));
+    const blob = new Blob([lines.join('\n')], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0,10);
+    a.download = `merged_${stamp}.stix.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if (!confirm('Clear loaded records from the dashboard?')) return;
+    records = []; mergedRaw = [];
+    totalCountEl.textContent = '0';
+    uniqueCountEl.textContent = '0';
+    statTotal.textContent = '0';
+    uniqueIndicators.textContent = '0';
+    sourceList.innerHTML = ''; typeList.innerHTML=''; topIndicators.innerHTML=''; timelineChart.innerHTML=''; sourceChart.innerHTML=''; typeChart.innerHTML='';
+    sourceBarChart.innerHTML=''; sourcePieChart.innerHTML=''; typePieChart.innerHTML='';
+    hashList.innerHTML=''; hashCount.textContent = '0 hashes found';
+    tableBody.innerHTML='';
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', ()=> { if (pageIndex>1){ pageIndex--; renderTable(); }});
+  document.getElementById('nextBtn').addEventListener('click', ()=> { pageIndex++; renderTable(); });
+  pageSizeSelect.addEventListener('change', ()=> { pageIndex = 1; renderTable(); });
+  searchText.addEventListener('input', ()=> { pageIndex = 1; renderTable(); });
+  categoryFilter.addEventListener('change', ()=> { pageIndex = 1; renderTable(); });
+
+  window.addEventListener('paste', async (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text) return;
+    if (text.includes('\n') && text.includes('{')){
+      if (!confirm('Paste detected — parse clipboard text as JSONL?')) return;
+      const parsed = parseJSONL(text);
+      records = parsed.map(ensureNormalized);
+      mergedRaw = records.slice();
+      const agg = computeStats(records);
+      updateUI(agg);
+    }
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', ()=> {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(()=>{
+      if (!mergedRaw || mergedRaw.length === 0) return;
+      const agg = computeStats(records);
+      updateUI(agg);
+    },200);
+  });
+
+})();
+</script>
+</body>
+</html>
